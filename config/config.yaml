@@ -1,0 +1,161 @@
+# config/config.yaml
+# ClearAir — Urban Air Quality Forecasting Platform Configuration
+
+data:
+  # Data source: "openaq" | "csv"
+  source: "openaq"
+
+  # Cities to monitor (OpenAQ will find nearest station for each)
+  cities:
+    - id: "new-york"
+      name: "New York"
+      country: "US"
+      lat: 40.7128
+      lon: -74.0060
+    - id: "los-angeles"
+      name: "Los Angeles"
+      country: "US"
+      lat: 34.0522
+      lon: -118.2437
+    - id: "chicago"
+      name: "Chicago"
+      country: "US"
+      lat: 41.8781
+      lon: -87.6298
+    - id: "london"
+      name: "London"
+      country: "GB"
+      lat: 51.5074
+      lon: -0.1278
+    - id: "paris"
+      name: "Paris"
+      country: "FR"
+      lat: 48.8566
+      lon: 2.3522
+    - id: "delhi"
+      name: "Delhi"
+      country: "IN"
+      lat: 28.6139
+      lon: 77.2090
+    - id: "beijing"
+      name: "Beijing"
+      country: "CN"
+      lat: 39.9042
+      lon: 116.4074
+    - id: "tokyo"
+      name: "Tokyo"
+      country: "JP"
+      lat: 35.6762
+      lon: 139.6503
+    - id: "sydney"
+      name: "Sydney"
+      country: "AU"
+      lat: -33.8688
+      lon: 151.2093
+    - id: "mexico-city"
+      name: "Mexico City"
+      country: "MX"
+      lat: 19.4326
+      lon: -99.1332
+
+  # Pollutants to track
+  pollutants:
+    - "pm25"    # Fine particulate matter (µg/m³)
+    - "pm10"    # Coarse particulate matter (µg/m³)
+    - "o3"      # Ozone (µg/m³)
+    - "no2"     # Nitrogen dioxide (µg/m³)
+
+  # How many days of history to fetch for model context
+  history_days: 60
+
+  # CSV fallback
+  csv:
+    path: "data/raw/aqi_data.csv"
+    date_column: "datetime"
+    value_column: "value"
+    city_column: "city"
+    parameter_column: "parameter"
+
+  # OpenAQ API settings
+  openaq:
+    base_url: "https://api.openaq.org/v2"
+    # API key is optional — omit for rate-limited free access
+    # api_key: ""
+    search_radius_km: 50
+    max_results_per_location: 10000
+    request_timeout_s: 30
+
+  # Open-Meteo weather features (free, no key required)
+  weather:
+    base_url: "https://api.open-meteo.com/v1"
+    variables:
+      - "temperature_2m"
+      - "relativehumidity_2m"
+      - "windspeed_10m"
+      - "precipitation"
+      - "weathercode"
+    # How many past days to include (max 92 on free tier)
+    past_days: 60
+
+  # Local station ID cache (avoids redundant API lookups)
+  cache_dir: "outputs/cache"
+  cache_ttl_hours: 6
+
+cleaning:
+  # IQR multiplier for outlier detection
+  outlier_iqr_multiplier: 2.5
+  # Per-pollutant physical upper bounds (hard clip)
+  value_caps:
+    pm25: 500.0
+    pm10: 600.0
+    o3: 400.0
+    no2: 400.0
+    co: 50000.0   # ppb scale
+    so2: 200.0
+  # Minimum hourly readings required per city-pollutant series
+  min_data_points: 200
+  # Fill method for gaps: "linear" | "forward" | "backward"
+  fill_method: "linear"
+  # Max gap (hours) to interpolate; longer gaps become NaN
+  max_interpolation_gap_h: 6
+
+features:
+  # Lag offsets in hours
+  lags: [1, 2, 3, 6, 12, 24, 48, 72, 168]
+  # Rolling windows in hours
+  rolling_windows: [3, 6, 12, 24, 48, 168]
+  # EWMA spans in hours
+  ewma_spans: [6, 12, 24]
+
+model:
+  # TimesFM checkpoint
+  checkpoint: "google/timesfm-1.0-200m-pytorch"
+  # Number of historical hours fed as context
+  context_length: 512
+  # Hours to forecast into the future
+  horizon_length: 72
+  # 0 = use TimesFM default frequency token
+  frequency: 0
+  # Backend: "cpu" | "cuda" | "tpu"
+  backend: "cpu"
+  batch_size: 32
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  # CORS origins for Next.js dev server
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+  # Cache forecasts for this many minutes before recomputing
+  forecast_cache_ttl_min: 30
+
+output:
+  plots_dir: "outputs/plots"
+  predictions_dir: "outputs/predictions"
+  reports_dir: "outputs/reports"
+  save_format: "csv"    # "csv" | "parquet"
+
+logging:
+  level: "INFO"
+  file: "outputs/run.log"

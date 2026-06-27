@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+*.so
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Outputs (large generated files)
+outputs/predictions/
+outputs/plots/
+outputs/reports/
+outputs/run.log
+outputs/cache/
+
+# Keep the outputs directory itself
+!outputs/.gitkeep
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Next.js
+frontend/.next/
+frontend/node_modules/
+frontend/out/
+frontend/.env.local
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Distribution
+*.tar.gz
+*.zip
